@@ -1,0 +1,24 @@
+name: assemble site
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild index.html from the payload parts
+        run: |
+          set -e
+          paths=$(find . -name 'c0*.txt' -type f | while read -r f; do echo "$(basename "$f") $f"; done | sort | awk '{print $2}')
+          echo "parts found:"
+          echo "$paths"
+          for f in $paths; do cat "$f"; done | base64 -d > index.html
+          cp index.html 404.html
+          find . -type d -name parts -prune -exec rm -rf {} +
+          git config user.name "instinct-agent"
+          git config user.email "agent@users.noreply.github.com"
+          git add -A
+          git commit -m "Build the invitation site from its payload parts"
+          git push
